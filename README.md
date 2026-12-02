@@ -151,3 +151,13 @@ SOAP errors (unknown doctor, invalid doctorId, bad or past date) return a `soap:
 ### Suggested split of responsibilities
 Database and SQL | REST API and auth | SOAP service and WSDL | React UI (doctors, booking) | React UI (appointments) plus testing and documentation.
 
+## 8. Testing with Postman
+
+`postman/MediBook.postman_collection.json` contains every REST and SOAP request plus error cases, each with
+assertions. In Postman: **Import** the file, start the backend, then **Run collection**. Requests pass values
+to each other (Register saves the token, CheckAvailability saves free slots, Book saves the appointment id).
+
+From the command line: `npx newman run postman/MediBook.postman_collection.json`
+
+## 9. Acknowledgements
+Libraries: React, Vite, React Router, Express, soap, pg, bcryptjs, jsonwebtoken, cors, dotenv. All application code is original to this project.
