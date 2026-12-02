@@ -23,3 +23,15 @@ CREATE TABLE doctors (
   bio              TEXT
 );
 
+CREATE TABLE appointments (
+  id               SERIAL PRIMARY KEY,
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doctor_id        INTEGER NOT NULL REFERENCES doctors(id),
+  appointment_date DATE NOT NULL,
+  start_time       TIME NOT NULL,
+  reason           TEXT,
+  status           VARCHAR(20) NOT NULL DEFAULT 'BOOKED'
+                   CHECK (status IN ('BOOKED','CANCELLED','COMPLETED')),
+  created_at       TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
