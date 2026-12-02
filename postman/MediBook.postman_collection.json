@@ -1,0 +1,349 @@
+{
+  "info": {
+    "name": "MediBook - Healthcare Appointment Service",
+    "description": "Every REST (JSON) and SOAP (XML) request of the MediBook backend. Start the backend first (npm start in backend/), then run the folders in order, or use Run collection. Requests pass values to each other through collection variables: Register saves the token, CheckAvailability saves the first two free slots, Book saves the appointment id.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "token", "value": "" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "Test@12345" },
+    { "key": "doctorId", "value": "1" },
+    { "key": "date", "value": "" },
+    { "key": "time", "value": "" },
+    { "key": "time2", "value": "" },
+    { "key": "appointmentId", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Use the next weekday (tomorrow or later) as the appointment date",
+          "if (!pm.collectionVariables.get('date')) {",
+          "  const d = new Date();",
+          "  do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);",
+          "  const p = (n) => String(n).padStart(2, '0');",
+          "  pm.collectionVariables.set('date', `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Service discovery",
+      "item": [
+        {
+          "name": "GET service directory",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('Lists REST and SOAP services', () => {",
+            "  const types = pm.response.json().services.map((s) => s.type);",
+            "  pm.expect(types).to.include.members(['REST', 'SOAP']);",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "GET health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Database connected', () => pm.expect(pm.response.json().database).to.eql('connected'));"
+          ] } }]
+        },
+        {
+          "name": "GET WSDL",
+          "request": { "method": "GET", "url": "{{baseUrl}}/soap/appointments?wsdl" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Is a WSDL document', () => pm.expect(pm.response.text()).to.include('<definitions name=\"AppointmentService\"'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Auth (REST)",
+      "item": [
+        {
+          "name": "POST register",
+          "event": [
+            { "listen": "prerequest", "script": { "exec": [
+              "pm.collectionVariables.set('email', `patient${Date.now()}@example.com`);"
+            ] } },
+            { "listen": "test", "script": { "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('token', pm.response.json().token);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Patient\",\n  \"email\": \"{{email}}\",\n  \"phone\": \"+94 77 123 4567\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "POST login",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('token', pm.response.json().token);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" }
+          }
+        },
+        {
+          "name": "GET me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. Doctors (REST)",
+      "item": [
+        {
+          "name": "GET doctors",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/doctors" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Returns a list of doctors', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+          ] } }]
+        },
+        {
+          "name": "GET doctors by specialty and name",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors?specialty=Cardiology&q=nimali",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "doctors"],
+              "query": [{ "key": "specialty", "value": "Cardiology" }, { "key": "q", "value": "nimali" }]
+            }
+          }
+        },
+        { "name": "GET doctor by id", "request": { "method": "GET", "url": "{{baseUrl}}/api/doctors/{{doctorId}}" } },
+        { "name": "GET specialties", "request": { "method": "GET", "url": "{{baseUrl}}/api/specialties" } }
+      ]
+    },
+    {
+      "name": "4. SOAP (XML)",
+      "item": [
+        {
+          "name": "SOAP GetDoctorInfo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+              { "key": "SOAPAction", "value": "\"http://localhost/healthcare/appointments/GetDoctorInfo\"" }
+            ],
+            "url": "{{baseUrl}}/soap/appointments",
+            "body": { "mode": "raw", "raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://localhost/healthcare/appointments\">\n  <soap:Body>\n    <tns:GetDoctorInfoRequest>\n      <tns:doctorId>{{doctorId}}</tns:doctorId>\n    </tns:GetDoctorInfoRequest>\n  </soap:Body>\n</soap:Envelope>" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('Has fullName element', () => pm.expect(pm.response.text()).to.match(/<fullName>[^<]+<\\/fullName>/));"
+          ] } }]
+        },
+        {
+          "name": "SOAP CheckAvailability",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+              { "key": "SOAPAction", "value": "\"http://localhost/healthcare/appointments/CheckAvailability\"" }
+            ],
+            "url": "{{baseUrl}}/soap/appointments",
+            "body": { "mode": "raw", "raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://localhost/healthcare/appointments\">\n  <soap:Body>\n    <tns:CheckAvailabilityRequest>\n      <tns:doctorId>{{doctorId}}</tns:doctorId>\n      <tns:date>{{date}}</tns:date>\n    </tns:CheckAvailabilityRequest>\n  </soap:Body>\n</soap:Envelope>" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const slots = [...pm.response.text().matchAll(/<availableSlot>([^<]+)<\\/availableSlot>/g)].map((m) => m[1]);",
+            "pm.test('At least two free slots', () => pm.expect(slots.length).to.be.at.least(2));",
+            "// Used by the Book and Reschedule requests",
+            "pm.collectionVariables.set('time', slots[0]);",
+            "pm.collectionVariables.set('time2', slots[1]);"
+          ] } }]
+        },
+        {
+          "name": "SOAP fault - unknown doctor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+              { "key": "SOAPAction", "value": "\"http://localhost/healthcare/appointments/GetDoctorInfo\"" }
+            ],
+            "url": "{{baseUrl}}/soap/appointments",
+            "body": { "mode": "raw", "raw": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://localhost/healthcare/appointments\">\n  <soap:Body>\n    <tns:GetDoctorInfoRequest>\n      <tns:doctorId>999</tns:doctorId>\n    </tns:GetDoctorInfoRequest>\n  </soap:Body>\n</soap:Envelope>" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('HTTP 500 (SOAP 1.1 fault)', () => pm.response.to.have.status(500));",
+            "pm.test('Returns a soap:Fault', () => pm.expect(pm.response.text()).to.include('Doctor not found'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "5. Appointments (REST, needs token)",
+      "item": [
+        {
+          "name": "POST book appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/appointments",
+            "body": { "mode": "raw", "raw": "{\n  \"doctorId\": {{doctorId}},\n  \"date\": \"{{date}}\",\n  \"time\": \"{{time}}\",\n  \"reason\": \"Routine check-up\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('appointmentId', pm.response.json().id);"
+          ] } }]
+        },
+        {
+          "name": "POST same slot again (409 Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/appointments",
+            "body": { "mode": "raw", "raw": "{\n  \"doctorId\": {{doctorId}},\n  \"date\": \"{{date}}\",\n  \"time\": \"{{time}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+          ] } }]
+        },
+        {
+          "name": "GET my appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/appointments"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "PUT reschedule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"{{date}}\",\n  \"time\": \"{{time2}}\",\n  \"reason\": \"Moved to a later slot\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('Time changed', () => pm.expect(pm.response.json().time).to.eql(pm.collectionVariables.get('time2')));"
+          ] } }]
+        },
+        {
+          "name": "DELETE cancel",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "6. Validation and error handling",
+      "item": [
+        {
+          "name": "Book without token (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/appointments",
+            "body": { "mode": "raw", "raw": "{\n  \"doctorId\": 1,\n  \"date\": \"{{date}}\",\n  \"time\": \"10:00\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }]
+        },
+        {
+          "name": "Book impossible date (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/appointments",
+            "body": { "mode": "raw", "raw": "{\n  \"doctorId\": 1,\n  \"date\": \"2030-02-31\",\n  \"time\": \"10:00\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "Book unknown doctor (404 via SOAP fault)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/api/appointments",
+            "body": { "mode": "raw", "raw": "{\n  \"doctorId\": 999,\n  \"date\": \"{{date}}\",\n  \"time\": \"10:00\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+            "pm.test('Message comes from the SOAP fault', () => pm.expect(pm.response.json().error).to.eql('Doctor not found'));"
+          ] } }]
+        },
+        {
+          "name": "Cancel with invalid id (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/appointments/abc"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "Malformed JSON body (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{ \"email\": " }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }]
+        },
+        {
+          "name": "Unknown route (404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/nothing-here" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}
