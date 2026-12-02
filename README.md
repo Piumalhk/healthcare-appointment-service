@@ -88,3 +88,66 @@ Open **http://localhost:5173**. Register a patient account, then browse doctors 
 | Port 5173 or 4000 in use | Close the other program (the ports are fixed on purpose) |
 | Frontend shows network errors | Backend is not running; start it first |
 
+## 7. Where web services are used (map for the live demo)
+
+| Demo requirement | Where to show it |
+|---|---|
+| RESTful services + HTTP methods | `backend/src/routes/*.js`; `frontend/src/api.ts` function `rest()` |
+| SOAP service | `backend/src/soap/service.js` (operations) |
+| WSDL | `backend/src/soap/appointments.wsdl`, live at `/soap/appointments?wsdl` |
+| SOAP client in the browser (build envelope, parse XML) | `frontend/src/api.ts` function `soap()` |
+| Service-to-service integration (REST calls SOAP) | `backend/src/soap/client.js` (client generated from the WSDL); used in `backend/src/routes/appointments.js` before every booking and reschedule |
+| Service discovery | `GET /api` returns a directory of all REST endpoints and the SOAP service + WSDL (`backend/src/routes/discovery.js`) |
+| JSON and XML formats | REST bodies are JSON; SOAP bodies are XML |
+| Validation and error handling | `backend/src/http.js` (`asyncHandler`, `parseId`), central error handler in `server.js`, SOAP faults in `soap/service.js` |
+| Live request/response | Postman collection `postman/MediBook.postman_collection.json` (see section 8); browser DevTools **Network** tab for the website's own calls |
+
+### How a booking flows through the services
+1. Browser -> **SOAP** `CheckAvailability` (XML) to show the free slots.
+2. Browser -> **REST** `POST /api/appointments` (JSON) with the chosen slot.
+3. REST API -> **SOAP** `CheckAvailability` again (server-side SOAP client) to confirm the slot is still free.
+4. REST API -> PostgreSQL `INSERT`; the unique index is the final guard against two patients booking at the same moment.
+5. REST API -> browser: `201 Created` with the appointment (JSON), or `409 Conflict` if the slot was taken.
+
+### REST endpoints
+| Method | URL | Purpose | Auth |
+|---|---|---|---|
+| GET | /api | Service directory (discovery) | - |
+| GET | /api/health | Service and database status | - |
+| POST | /api/auth/register | Create patient account | - |
+| POST | /api/auth/login | Login, returns JWT | - |
+| GET | /api/auth/me | Current user | Yes |
+| GET | /api/doctors?specialty=&q= | List / search doctors | - |
+| GET | /api/doctors/:id | One doctor | - |
+| GET | /api/specialties | Specialty list | - |
+| GET | /api/appointments | My appointments | Yes |
+| POST | /api/appointments | Book | Yes |
+| PUT | /api/appointments/:id | Reschedule | Yes |
+| DELETE | /api/appointments/:id | Cancel | Yes |
+
+### SOAP operations (WSDL service `AppointmentService`)
+| Operation | Input | Output |
+|---|---|---|
+| CheckAvailability | doctorId, date | doctorName, date, list of availableSlot |
+| GetDoctorInfo | doctorId | id, fullName, specialty, room, fee |
+
+SOAP errors (unknown doctor, invalid doctorId, bad or past date) return a `soap:Fault`, shown as an error in the UI.
+
+### Business rules enforced by the server
+- Slots are 30 minutes, 09:00-16:30, Monday to Friday; past dates and already-passed times today are rejected.
+- Dates must be real calendar dates (`2027-02-31` is rejected with 400).
+- A slot can only be booked once (`409 Conflict`); appointments whose time has passed become `COMPLETED`.
+- Cancelling is a soft delete: `DELETE` sets the status to `CANCELLED` so the history is kept.
+
+### Suggested demo script (follows the guideline's 7 stages)
+1. **Introduce** the problem: booking clinic appointments without phone calls.
+2. **Architecture**: React (browser) -> REST/JSON + SOAP/XML -> Express -> PostgreSQL.
+3. **Why these technologies**: REST for resource CRUD; SOAP + WSDL for a formally described availability contract.
+4. **Working demo**: register, search a doctor, pick a date, choose a slot, book, reschedule, cancel.
+5. **Code**: show `appointments.wsdl`, `soap/service.js`, `api.ts`, one REST route, and `soap/client.js` (REST calling SOAP).
+6. **Request/response**: after booking, open the browser DevTools **Network** tab and show the SOAP envelope for `CheckAvailability`, then the `POST /api/appointments` JSON. Then show the same calls in Postman, including a `soap:Fault` and a `409 Conflict`.
+7. **Questions**: each member explains their own part.
+
+### Suggested split of responsibilities
+Database and SQL | REST API and auth | SOAP service and WSDL | React UI (doctors, booking) | React UI (appointments) plus testing and documentation.
+
