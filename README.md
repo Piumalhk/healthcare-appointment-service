@@ -48,3 +48,43 @@ Files are in `database/`: `schema.sql` (tables) and `seed.sql` (6 sample doctors
 Tables: `users`, `doctors`, `appointments`.
 A partial unique index (`uniq_active_slot`) makes double-booking of a doctor's slot impossible, even if two patients click at the same moment.
 
+## 4. Run the backend (REST + SOAP)
+
+```bash
+cd backend
+npm install
+cp .env.example .env        # Windows: copy .env.example .env
+```
+Open `backend/.env` and set `DB_PASSWORD` to your PostgreSQL password. Then:
+```bash
+npm run db:setup            # creates the database, tables + sample doctors (re-running resets all data)
+npm start
+```
+You should see:
+```
+REST API : http://localhost:4000/api
+SOAP     : http://localhost:4000/soap/appointments  (WSDL: ?wsdl)
+```
+Quick checks in a browser: http://localhost:4000/api/health and http://localhost:4000/soap/appointments?wsdl
+
+## 5. Run the frontend (new terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open **http://localhost:5173**. Register a patient account, then browse doctors and book.
+
+> Vite proxies `/api` and `/soap` to the backend on port 4000, so the browser needs no cross-origin requests.
+
+## 6. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `password authentication failed` | `DB_PASSWORD` in `backend/.env` is wrong |
+| `database "healthcare_db" does not exist` | Run `npm run db:setup` in `backend/` |
+| `ECONNREFUSED 127.0.0.1:5432` | PostgreSQL service is not running |
+| Port 5173 or 4000 in use | Close the other program (the ports are fixed on purpose) |
+| Frontend shows network errors | Backend is not running; start it first |
+
