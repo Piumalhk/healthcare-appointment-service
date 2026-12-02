@@ -35,3 +35,7 @@ CREATE TABLE appointments (
   created_at       TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+-- A doctor cannot have two active bookings in the same slot (prevents double booking)
+CREATE UNIQUE INDEX uniq_active_slot
+  ON appointments (doctor_id, appointment_date, start_time)
+  WHERE status = 'BOOKED';
