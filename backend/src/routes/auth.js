@@ -48,3 +48,11 @@ router.post('/login', asyncHandler(async (req, res) => {
   res.json({ token: signToken(user), user });
 }));
 
+// GET /api/auth/me
+router.get('/me', requireAuth, asyncHandler(async (req, res) => {
+  const { rows } = await query('SELECT id, full_name AS "fullName", email, phone FROM users WHERE id=$1', [req.user.id]);
+  if (!rows[0]) return res.status(404).json({ error: 'User not found' });
+  res.json(rows[0]);
+}));
+
+export default router;
