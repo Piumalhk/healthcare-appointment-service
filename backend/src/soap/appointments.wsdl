@@ -23,3 +23,20 @@
         </xsd:sequence></xsd:complexType>
       </xsd:element>
 
+      <xsd:element name="GetDoctorInfoRequest">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="doctorId" type="xsd:int"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="GetDoctorInfoResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="id" type="xsd:int"/>
+          <xsd:element name="fullName" type="xsd:string"/>
+          <xsd:element name="specialty" type="xsd:string"/>
+          <xsd:element name="room" type="xsd:string"/>
+          <xsd:element name="fee" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+
