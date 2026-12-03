@@ -18,3 +18,19 @@ function getClient() {
   return clientPromise;
 }
 
+// Raised when the SOAP service answers with a soap:Fault (e.g. "Doctor not found")
+export class SoapFault extends Error {}
+
+// Calls the SOAP operation CheckAvailability and returns the free slots as an array
+export async function checkAvailability(doctorId, date) {
+  const client = await getClient();
+  try {
+    const [result] = await client.CheckAvailabilityAsync({ doctorId, date });
+    const slots = result?.availableSlot ?? [];
+    return Array.isArray(slots) ? slots : [slots]; // one slot comes back as a single string
+  } catch (err) {
+    const fault = err.root?.Envelope?.Body?.Fault;
+    if (fault) throw new SoapFault(fault.faultstring);
+    throw err;
+  }
+}
