@@ -19,3 +19,12 @@ router.get('/doctors', asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
+// GET /api/doctors/:id
+router.get('/doctors/:id', asyncHandler(async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Invalid doctor id' });
+  const { rows } = await query(`SELECT ${cols} FROM doctors WHERE id=$1`, [id]);
+  if (!rows[0]) return res.status(404).json({ error: 'Doctor not found' });
+  res.json(rows[0]);
+}));
+
