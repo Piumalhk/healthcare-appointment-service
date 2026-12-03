@@ -20,3 +20,17 @@ function doctorIdOf(value) {
   return id;
 }
 
+// Service implementation: ServiceName -> PortName -> Operation
+const service = {
+  AppointmentService: {
+    AppointmentPort: {
+      // SOAP operation 1: which 30-minute slots are free for a doctor on a date?
+      async CheckAvailability({ doctorId, date }) {
+        const id = doctorIdOf(doctorId);
+        if (!isValidDate(date)) throw fault('Date must be a real date in YYYY-MM-DD format');
+        if (isPastDate(date)) throw fault('Date is in the past');
+        const doc = await query('SELECT full_name FROM doctors WHERE id=$1', [id]);
+        if (!doc.rows[0]) throw fault('Doctor not found');
+        const slots = await getAvailableSlots(id, date);
+        return { doctorName: doc.rows[0].full_name, date, availableSlot: slots };
+      },
