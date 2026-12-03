@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions name="AppointmentService"
+    targetNamespace="http://localhost/healthcare/appointments"
+    xmlns="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:tns="http://localhost/healthcare/appointments"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+
+  <!-- 1. TYPES: the XML structure of every request and response -->
+  <types>
+    <xsd:schema targetNamespace="http://localhost/healthcare/appointments" elementFormDefault="qualified">
+      <xsd:element name="CheckAvailabilityRequest">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="doctorId" type="xsd:int"/>
+          <xsd:element name="date" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="CheckAvailabilityResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="doctorName" type="xsd:string"/>
+          <xsd:element name="date" type="xsd:string"/>
+          <xsd:element name="availableSlot" type="xsd:string" minOccurs="0" maxOccurs="unbounded"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+
