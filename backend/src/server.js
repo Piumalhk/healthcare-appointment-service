@@ -17,3 +17,10 @@ app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
 // SOAP must be mounted BEFORE any body parser (it reads the raw XML itself)
 mountSoap(app);
 
+// REST (JSON) API
+app.use('/api', express.json({ limit: '10kb' }));
+app.use('/api', discoveryRoutes);   // GET /api -> service directory
+app.use('/api/auth', authRoutes);
+app.use('/api', doctorRoutes);
+app.use('/api/appointments', appointmentRoutes);
+
