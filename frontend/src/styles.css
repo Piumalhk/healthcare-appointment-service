@@ -135,3 +135,66 @@ textarea { min-height: auto; resize: vertical; }
 .slot:hover { border-color: var(--teal); color: var(--teal); }
 .slot.active { border-color: var(--teal); background: var(--teal); color: white; }
 .booking-footnote { margin: -4px 0 0; color: #8a9993; font-size: .75rem; text-align: center; }
+.appointments-heading { margin-bottom: 28px; }
+.table-wrap { overflow-x: auto; padding: 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 15px 16px; border-bottom: 1px solid #edf1ee; text-align: left; vertical-align: top; font-size: .86rem; }
+th { background: #f8faf8; color: #899791; font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+td { color: #49615a; }
+tbody tr:last-child td { border-bottom: 0; }
+td small { display: inline-block; margin-top: 4px; }
+.actions { display: flex; gap: 6px; }
+.status { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: .68rem; font-weight: 750; }
+.status.booked { background: #e6f4eb; color: #377c59; }
+.status.cancelled { background: #fff0ed; color: #a63c31; }
+.status.completed { background: #eaf0fa; color: #4a6999; }
+.modal-bg { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(17,45,41,.48); backdrop-filter: blur(4px); }
+.modal { width: 100%; max-width: 480px; padding: 25px; }
+.row { display: flex; gap: 10px; margin: 10px 0; }
+.site-footer { border-top: 1px solid #e7ede9; background: rgba(255,255,255,.72); }
+.footer-inner { display: flex; align-items: center; gap: 20px; width: min(1120px,100%); min-height: 72px; margin: 0 auto; padding: 12px 24px; color: #87958f; font-size: .74rem; }
+.footer-brand { display: flex; align-items: center; gap: 7px; color: #34554d; font-size: .84rem; font-weight: 800; }
+.footer-brand .brand-mark { width: 25px; height: 25px; border-radius: 8px; font-size: 1.2rem; }
+.footer-copyright { margin-left: auto; }
+@media (max-width: 800px) {
+  .nav-inner { gap: 22px; }
+  nav { gap: 18px; }
+  nav a.active:after { bottom: -27px; }
+  .directory-hero { grid-template-columns: 1fr .55fr; padding: 42px 6%; }
+  .hero-note { right: -14px; }
+}
+@media (max-width: 620px) {
+  .container { min-height: calc(100vh - 190px); padding: 24px 16px 48px; }
+  .nav-inner { min-height: 68px; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; }
+  .brand { margin-right: auto; }
+  nav { order: 3; width: 100%; gap: 22px; padding: 6px 0 2px; }
+  nav a.active:after { bottom: -9px; }
+  .nav-user { gap: 9px; }
+  .nav-greeting { display: none; }
+  .nav-user .btn.small { min-height: 32px; padding: 6px 10px; }
+  .directory-hero { display: block; min-height: auto; margin-bottom: 38px; padding: 34px 25px; }
+  .directory-hero h1 { font-size: 3rem; }
+  .hero-art { position: absolute; right: -30px; bottom: 4px; width: 170px; height: 170px; opacity: .42; transform: scale(.78); transform-origin: bottom right; }
+  .hero-copy > p { max-width: 340px; font-size: .9rem; }
+  .hero-promises { position: relative; z-index: 1; gap: 8px 15px; max-width: 260px; font-size: .72rem; }
+  .section-heading { align-items: flex-start; }
+  .section-heading h2, .section-heading h1 { font-size: 1.55rem; }
+  .doctor-count { padding: 7px 9px; font-size: .66rem; }
+  .directory-toolbar { padding: 9px; }
+  .search-field { min-height: 45px; }
+  .specialty-select { min-width: 100%; padding: 5px 10px 0; border-top: 1px solid #e6ece8; border-left: 0; }
+  .grid { grid-template-columns: 1fr; gap: 13px; }
+  .doctor-card { min-height: 0; }
+  .narrow { margin: 4px auto; padding: 27px 23px; }
+  .booking-form { padding: 24px 20px; }
+  .page-heading h1 { font-size: 1.65rem; }
+  .doctor-summary { flex-wrap: wrap; }
+  .summary-fee { margin-left: 58px; }
+  .appointments-heading { gap: 10px; }
+  .appointments-heading .doctor-count { white-space: nowrap; }
+  .table-wrap { margin: 0 -2px; }
+  th, td { padding: 12px; }
+  .actions { flex-direction: column; }
+  .footer-inner { flex-wrap: wrap; gap: 8px 14px; padding: 15px 16px; }
+  .footer-copyright { width: 100%; margin-left: 0; }
+}
