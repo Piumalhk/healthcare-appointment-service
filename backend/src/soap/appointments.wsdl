@@ -58,3 +58,25 @@
     </operation>
   </portType>
 
+  <!-- 4. BINDING: SOAP over HTTP, document/literal -->
+  <binding name="AppointmentBinding" type="tns:AppointmentPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="CheckAvailability">
+      <soap:operation soapAction="http://localhost/healthcare/appointments/CheckAvailability"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+    <operation name="GetDoctorInfo">
+      <soap:operation soapAction="http://localhost/healthcare/appointments/GetDoctorInfo"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+  </binding>
+
+  <!-- 5. SERVICE: where it lives (localhost only) -->
+  <service name="AppointmentService">
+    <port name="AppointmentPort" binding="tns:AppointmentBinding">
+      <soap:address location="http://localhost:4000/soap/appointments"/>
+    </port>
+  </service>
+</definitions>
