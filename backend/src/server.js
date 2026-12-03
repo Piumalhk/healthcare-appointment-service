@@ -29,3 +29,18 @@ app.get('/api/health', async (_req, res) => {
   catch (e) { res.status(500).json({ status: 'error', database: e.message }); }
 });
 
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Route not found' }));
+// Central error handler: every error ends here as a JSON response, so one bad
+// request (or a database outage) never stops the server.
+app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Request body is not valid JSON' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request body is too large' });
+  console.error(err);
+  res.status(500).json({ error: 'Unexpected server error' });
+});
+
+// Bind to 127.0.0.1 so the service is unreachable from other machines
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`REST API : http://localhost:${PORT}/api`);
+  console.log(`SOAP     : http://localhost:${PORT}/soap/appointments  (WSDL: ?wsdl)`);
+});
