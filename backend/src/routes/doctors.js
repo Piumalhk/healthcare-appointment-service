@@ -28,3 +28,10 @@ router.get('/doctors/:id', asyncHandler(async (req, res) => {
   res.json(rows[0]);
 }));
 
+// GET /api/specialties
+router.get('/specialties', asyncHandler(async (_req, res) => {
+  const { rows } = await query('SELECT DISTINCT specialty FROM doctors ORDER BY specialty');
+  res.json(rows.map((r) => r.specialty));
+}));
+
+export default router;
