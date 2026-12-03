@@ -43,3 +43,15 @@ async function freeSlotsViaSoap(res, doctorId, date) {
   }
 }
 
+// GET /api/appointments  -> my appointments
+router.get('/', asyncHandler(async (req, res) => {
+  // Appointments whose time has passed are marked COMPLETED
+  await query(
+    `UPDATE appointments SET status='COMPLETED'
+     WHERE user_id=$1 AND status='BOOKED' AND appointment_date + start_time < LOCALTIMESTAMP`,
+    [req.user.id]
+  );
+  const { rows } = await query(`${select} WHERE a.user_id=$1 ORDER BY a.appointment_date DESC, a.start_time DESC`, [req.user.id]);
+  res.json(rows);
+}));
+
