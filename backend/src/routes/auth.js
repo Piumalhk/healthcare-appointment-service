@@ -34,3 +34,17 @@ router.post('/register', asyncHandler(async (req, res) => {
   }
 }));
 
+// POST /api/auth/login
+router.post('/login', asyncHandler(async (req, res) => {
+  const email = text(req.body?.email).toLowerCase();
+  const { password } = req.body || {};
+  if (!emailOk(email) || typeof password !== 'string' || !password)
+    return res.status(400).json({ error: 'Email and password are required' });
+  const { rows } = await query('SELECT * FROM users WHERE email=$1', [email]);
+  const u = rows[0];
+  if (!u || !(await bcrypt.compare(password, u.password_hash)))
+    return res.status(401).json({ error: 'Incorrect email or password' });
+  const user = { id: u.id, fullName: u.full_name, email: u.email, phone: u.phone };
+  res.json({ token: signToken(user), user });
+}));
+
