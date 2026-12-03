@@ -24,3 +24,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);
 
+app.get('/api/health', async (_req, res) => {
+  try { await pool.query('SELECT 1'); res.json({ status: 'ok', database: 'connected' }); }
+  catch (e) { res.status(500).json({ status: 'error', database: e.message }); }
+});
+
