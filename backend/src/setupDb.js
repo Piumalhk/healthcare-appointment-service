@@ -29,3 +29,16 @@ async function ensureDatabase() {
   }
 }
 
+let pool;
+try {
+  await ensureDatabase();
+  ({ pool } = await import('./db.js'));
+  await pool.query(fs.readFileSync(path.join(dir, 'schema.sql'), 'utf8'));
+  await pool.query(fs.readFileSync(path.join(dir, 'seed.sql'), 'utf8'));
+  console.log('Database ready: tables created and sample doctors inserted.');
+} catch (err) {
+  console.error('Database setup failed:', err.message);
+  process.exitCode = 1;
+} finally {
+  await pool?.end();
+}
