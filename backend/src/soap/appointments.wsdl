@@ -40,3 +40,9 @@
     </xsd:schema>
   </types>
 
+  <!-- 2. MESSAGES -->
+  <message name="CheckAvailabilityIn"><part name="parameters" element="tns:CheckAvailabilityRequest"/></message>
+  <message name="CheckAvailabilityOut"><part name="parameters" element="tns:CheckAvailabilityResponse"/></message>
+  <message name="GetDoctorInfoIn"><part name="parameters" element="tns:GetDoctorInfoRequest"/></message>
+  <message name="GetDoctorInfoOut"><part name="parameters" element="tns:GetDoctorInfoResponse"/></message>
+
