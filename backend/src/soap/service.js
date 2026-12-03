@@ -34,3 +34,21 @@ const service = {
         const slots = await getAvailableSlots(id, date);
         return { doctorName: doc.rows[0].full_name, date, availableSlot: slots };
       },
+      // SOAP operation 2: basic doctor information
+      async GetDoctorInfo({ doctorId }) {
+        const { rows } = await query(
+          'SELECT id, full_name, specialty, hospital_room, consultation_fee FROM doctors WHERE id=$1',
+          [doctorIdOf(doctorId)]
+        );
+        if (!rows[0]) throw fault('Doctor not found');
+        const d = rows[0];
+        return { id: d.id, fullName: d.full_name, specialty: d.specialty, room: d.hospital_room, fee: `LKR ${d.consultation_fee}` };
+      },
+    },
+  },
+};
+
+export function mountSoap(app) {
+  // WSDL is served automatically at http://localhost:4000/soap/appointments?wsdl
+  soap.listen(app, '/soap/appointments', service, wsdl);
+}
