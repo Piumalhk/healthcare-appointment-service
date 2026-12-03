@@ -55,3 +55,30 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json(rows);
 }));
 
+// POST /api/appointments  -> book
+router.post('/', asyncHandler(async (req, res) => {
+  const { doctorId, date, time, reason } = req.body || {};
+  if (!Number.isInteger(doctorId) || doctorId < 1) return res.status(400).json({ error: 'doctorId must be a positive integer' });
+  const problem = validateSlot(date, time) || validateReason(reason);
+  if (problem) return res.status(400).json({ error: problem });
+
+  // Service integration: REST -> SOAP CheckAvailability
+  const free = await freeSlotsViaSoap(res, doctorId, date);
+  if (!free) return;
+  if (!free.includes(time)) return res.status(409).json({ error: 'That time slot is not available' });
+
+  try {
+    const ins = await query(
+      `INSERT INTO appointments (user_id,doctor_id,appointment_date,start_time,reason)
+       VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+      [req.user.id, doctorId, date, time, reason?.trim() || null]
+    );
+    const { rows } = await query(`${select} WHERE a.id=$1`, [ins.rows[0].id]);
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    // The unique index still guards against two patients booking at the same moment
+    if (err.code === '23505') return res.status(409).json({ error: 'That time slot has just been taken' });
+    throw err;
+  }
+}));
+
