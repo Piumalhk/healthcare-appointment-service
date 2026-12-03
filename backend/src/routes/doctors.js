@@ -6,3 +6,16 @@ const router = Router();
 const cols = `id, full_name AS "fullName", specialty, hospital_room AS "room",
               consultation_fee::float AS fee, bio`;
 
+// GET /api/doctors?specialty=Cardiology&q=nimali
+router.get('/doctors', asyncHandler(async (req, res) => {
+  const specialty = text(req.query.specialty);
+  const q = text(req.query.q);
+  if (specialty.length > 80 || q.length > 100) return res.status(400).json({ error: 'Search text is too long' });
+  const params = [];
+  let where = '';
+  if (specialty) { params.push(specialty); where += ` AND specialty = $${params.length}`; }
+  if (q) { params.push(`%${q}%`); where += ` AND full_name ILIKE $${params.length}`; }
+  const { rows } = await query(`SELECT ${cols} FROM doctors WHERE TRUE ${where} ORDER BY full_name`, params);
+  res.json(rows);
+}));
+
