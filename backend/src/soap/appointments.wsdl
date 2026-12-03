@@ -46,3 +46,15 @@
   <message name="GetDoctorInfoIn"><part name="parameters" element="tns:GetDoctorInfoRequest"/></message>
   <message name="GetDoctorInfoOut"><part name="parameters" element="tns:GetDoctorInfoResponse"/></message>
 
+  <!-- 3. PORT TYPE: the operations offered -->
+  <portType name="AppointmentPortType">
+    <operation name="CheckAvailability">
+      <input message="tns:CheckAvailabilityIn"/>
+      <output message="tns:CheckAvailabilityOut"/>
+    </operation>
+    <operation name="GetDoctorInfo">
+      <input message="tns:GetDoctorInfoIn"/>
+      <output message="tns:GetDoctorInfoOut"/>
+    </operation>
+  </portType>
+
